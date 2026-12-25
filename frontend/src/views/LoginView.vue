@@ -1,16 +1,37 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
 const isProcessing = ref(false)
 
+const extractOAuthError = (search: string, hash: string): string | null => {
+  const searchParams = new URLSearchParams(search)
+  const hashParams = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash)
+  const errorCode = searchParams.get('error') || hashParams.get('error')
+
+  if (!errorCode) return null
+  if (errorCode === 'access_denied') {
+    return '登入失敗：Google 授權未完成，請再試一次'
+  }
+  return '登入失敗：Google 授權失敗，請再試一次'
+}
+
+const localError = ref<string | null>(
+  extractOAuthError(window.location.search, window.location.hash)
+)
+
+const displayError = computed(() => localError.value || authStore.error)
+
 const handleLogin = async () => {
+  localError.value = null
+  authStore.clearError()
   isProcessing.value = true // 鎖定按鈕
   try {
     await authStore.signInWithGoogle()
   } catch (error) {
     isProcessing.value = false // 失敗才解鎖
+    localError.value = authStore.error || '登入失敗，請再試一次'
     console.error('Login failed:', error)
   }
 }
@@ -24,6 +45,15 @@ const handleLogin = async () => {
 
       <h1 class="text-4xl font-extrabold tracking-tight text-cream-text mb-4">LINETRA</h1>
       <p class="text-lg text-cream-muted mb-12">標準化 LINE 通報格式，讓行政追蹤變得簡單而優雅。</p>
+
+      <div
+        v-if="displayError"
+        role="alert"
+        data-testid="login-error"
+        class="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-left text-sm font-medium text-rose-700"
+      >
+        {{ displayError }}
+      </div>
 
       <button
         :disabled="isProcessing"

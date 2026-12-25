@@ -195,7 +195,7 @@ const handleCopyAndSave = async () => {
 
     // Persist Tags
     if (form.tags.length > 0) {
-      const persistedTags = await reportStore.upsertTags(form.tags)
+      const persistedTags = await reportStore.upsertTags(form.tags, authStore.user.id)
       const reportTags = persistedTags.map((tag) => ({
         report_id: reportId!,
         tag_id: tag.id,

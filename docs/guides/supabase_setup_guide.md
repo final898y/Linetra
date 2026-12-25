@@ -1,7 +1,7 @@
 ---
 title: Linetra Supabase 建置與驗證手冊
-version: v1.3
-date: 2026-11-19
+version: v1.4
+date: 2026-12-25
 status: Active
 author: Linetra Dev Team
 ---
@@ -58,19 +58,44 @@ VITE_SUPABASE_PUBLISHABLE_KEY=<publishable-key>
 
 前端 client 入口為 `frontend/src/api/supabase.ts`。前端只應使用 publishable key，資料權限由 Auth session 與 PostgreSQL RLS 控制。
 
-## 4. Schema 初始化與變更
+## 4. Schema 初始化與 Migration 管理
 
-正式環境的 schema 變更應依下列順序處理：
+正式資料庫 migration 檔案統一存放於 `supabase/migrations/`，採標準時間戳命名：`<YYYYMMDDHHMMSS>_<topic>.sql`。
+
+目前基準檔案為 `supabase/migrations/20261225000000_baseline_schema.sql`（含 9 張 `public` 資料表、Enum、Function、Index、RLS Policy 與 `auth.users` 同步 Trigger）。
+
+### 4.1 日常增量變更流程（建議）
 
 1. 先在測試 Supabase 專案驗證 SQL。
-2. 建立 migration，記錄變更原因、前後差異與回滾風險。
-3. 執行 migration。
-4. 匯出 schema、constraints、RLS、index、enum 與 functions 結果。
-5. 更新 [database_design.md](../architecture/database_design.md)。
-6. 更新 `frontend/src/types/database.types.ts`，確保前端型別與遠端 schema 一致。
-7. 執行前端測試與 build。
+2. 於 `supabase/migrations/` 新增獨立增量檔案（例如 `20261226100000_add_xxx.sql`），**不要回頭修改既有 baseline 檔**。
+3. 執行 migration（透過 Supabase SQL Editor 或 `npx supabase db push`）。
+4. 執行驗證查詢確認欄位、constraint、RLS、index、enum 與 trigger。
+5. 更新 [database_design.md](../architecture/database_design.md) 與 `frontend/src/types/database.types.ts`。
+6. 執行前端測試與 build。
 
-`youth_policy_update` 的 enum 變更已在 Supabase 執行；目前仍應補充正式 migration 歷史，避免未來環境無法重建相同 schema。
+### 4.2 匯出遠端 Schema 與處理 `auth.users` Trigger
+
+若未來需要重新匯出遠端完整 baseline schema，請在專案根目錄執行：
+
+```powershell
+npx supabase login
+npx supabase link --project-ref <project-ref>
+npx supabase db dump --remote --schema public -f supabase/migrations/<YYYYMMDDHHMMSS>_baseline_schema.sql
+```
+
+> **重要**：`--schema public` 不會匯出掛在 `auth.users` 上的自訂 Trigger（切勿改用 `--schema auth`，以免混入 Supabase 內部系統表）。每次重新匯出 baseline 後，務必檢查並於檔尾補上（或另以獨立 migration 維護）`auth.users` 的同步 Trigger：
+
+```sql
+DROP TRIGGER IF EXISTS "on_auth_user_synced" ON "auth"."users";
+
+CREATE TRIGGER "on_auth_user_synced"
+    AFTER INSERT OR UPDATE OF "email", "raw_user_meta_data"
+    ON "auth"."users"
+    FOR EACH ROW
+    EXECUTE FUNCTION "public"."handle_new_user"();
+```
+
+若未來新增其他掛在 `auth.*` 的 Trigger，亦應採相同原則：日常直接寫進增量 migration 檔，重建 baseline 時一併檢查補齊。
 
 ## 5. RLS 驗證
 
@@ -116,9 +141,7 @@ order by p.tablename, p.policyname;
 - 使用者只能讀寫自己的 `reports`。
 - `report_items`、`document_template_versions`、`key_note_links` 不能繞過父表 owner 權限。
 - 未登入使用者不能讀取個人資料。
-- `report_tags` 與 `tags` 的共享權限符合產品決策。
-
-目前 `report_tags` 與 `tags` 的權限仍列在 [database_design.md](../architecture/database_design.md) 的待確認事項中，不能直接視為最終安全設定。
+- `tags` 與 `report_tags` 僅允許案件與標籤擁有者本人操作。
 
 ## 6. Schema 驗證查詢
 

@@ -1,7 +1,7 @@
 ---
 title: LINE 通報追蹤管理平台 — 產品需求文件 (PRD)
-version: v2.0
-date: 2026-07-29
+version: v2.1
+date: 2026-12-25
 status: Approved
 author: Product Manager
 ---
@@ -13,15 +13,15 @@ author: Product Manager
 
 | 屬性 (Metadata)               | 內容 (Content)                 |
 | :---------------------------- | :----------------------------- |
-| **文件版本 (Version)**        | `v2.0`                         |
-| **文件狀態 (Status)**         | 已核准 (Approved)              |
-| **建立日期 (Created Date)**   | 2026-05-24                     |
-| **最後更新 (Last Updated)**   | 2026-07-29                     |
-| **主要作者 (Author)**         | Product Manager                |
-| **產品階段 (Target Stage)**   | 最小可行性產品 (MVP)           |
-| **目標平台 (Platform)**       | 網頁應用程式 (Web Application) |
-| **優先裝置 (Device)**         | 桌面優先 (Desktop First)       |
-| **驗證機制 (Authentication)** | Google OAuth 2.0               |
+| **文件版本 (Version)**        | `v2.1`                              |
+| **文件狀態 (Status)**         | 已核准 (Approved)                   |
+| **建立日期 (Created Date)**   | 2026-05-24                          |
+| **最後更新 (Last Updated)**   | 2026-12-25                          |
+| **主要作者 (Author)**         | Product Manager                     |
+| **產品階段 (Target Stage)**   | 最小可行性產品 (MVP)                |
+| **目標平台 (Platform)**       | 網頁應用程式 (Web Application)      |
+| **優先裝置 (Device)**         | 桌面優先 (Desktop First)            |
+| **驗證機制 (Authentication)** | Supabase Auth（Google OAuth 2.0）   |
 | **使用模式 (Usage)**          | 單人優先，保留多人擴充能力     |
 
 ---
@@ -506,21 +506,20 @@ Archived
 
 ### FR-06 Authentication（帳號系統）
 
-**功能描述**：使用 Google OAuth 2.0 進行身份驗證。
+**功能描述**：透過 **Supabase Auth** 整合 Google OAuth 2.0 進行身份驗證，不另設自建後端 Auth API。
 
 **登入流程**：
 
-1. 使用者點擊「以 Google 登入」
-2. 跳轉至 Google 授權頁面
-3. 使用者同意授權
-4. 系統取得 `google_id`、`email`、`name`、`avatar_url`
-5. 若 `google_id` 不存在 → 建立新 User 記錄
-6. 若 `google_id` 已存在 → 更新 `email`、`name`、`avatar_url`（可能變更）
-7. 發放 JWT，有效期 7 天，支援 Refresh Token
+1. 未登入使用者存取需驗證頁面（`meta.requiresAuth`）時，由前端路由守衛導向 `/login`
+2. 使用者點擊「以 Google 帳號登入」，前端鎖定按鈕避免重複觸發，並呼叫 `supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } })`
+3. 跳轉至 Google 授權頁面，使用者同意授權後回調至前端應用程式
+4. Supabase Auth 驗證並建立／更新 `auth.users`（及關聯之 `public.users` profile），由前端 SDK 透過 `getSession()` 與 `onAuthStateChange()` 同步 `session` 與 `user`
+5. 已登入使用者存取 `/login`（`meta.guestOnly`）時，自動導向首頁 `/`
+6. 若授權遭取消、回調含錯誤參數或呼叫失敗，留在 `/login` 並顯示明確錯誤提示供重試
 
-**登出行為**：清除 Client 端 JWT；後端 Refresh Token 加入黑名單。
+**登出行為**：呼叫 `supabase.auth.signOut()` 終止 Supabase session，清除前端 `authStore` 狀態並導向 `/login`。
 
-**Session 管理**：JWT 存放於 HttpOnly Cookie，防止 XSS 竊取。
+**Session 與權限管理**：Session 持久化與 token 自動續期由 Supabase Auth Client SDK 管理；前端僅使用 `VITE_SUPABASE_PUBLISHABLE_KEY`，所有資料存取權限最終由 PostgreSQL RLS（`auth.uid()`）強制保護。
 
 ---
 
@@ -789,15 +788,16 @@ https://docs.google.com/...
 
 ### 10.1 users
 
-| 欄位       | 型別                | 說明                    |
-| ---------- | ------------------- | ----------------------- |
-| id         | UUID PK             | —                       |
-| google_id  | VARCHAR(255) UNIQUE | Google OAuth 唯一識別碼 |
-| email      | VARCHAR(255)        | 使用者 Email            |
-| name       | VARCHAR(100)        | 使用者姓名              |
-| avatar_url | TEXT                | 頭像 URL                |
-| created_at | TIMESTAMPTZ         | UTC                     |
-| updated_at | TIMESTAMPTZ         | UTC                     |
+> 註：OAuth 身分識別由 Supabase `auth.users` 管理；`public.users` 為應用程式 profile 表，主鍵 `id` 參照 `auth.users(id) ON DELETE CASCADE`。詳細欄位與 RLS 狀態以 [database_design.md](../architecture/database_design.md) 為準。
+
+| 欄位       | 型別        | 說明                     |
+| ---------- | ----------- | ------------------------ |
+| id         | UUID PK     | 參照 `auth.users(id)`    |
+| email      | TEXT        | 使用者 Email（不可為空） |
+| name       | TEXT        | 使用者姓名（可空）       |
+| avatar_url | TEXT        | 頭像 URL（可空）         |
+| created_at | TIMESTAMPTZ | UTC，預設 `now()`        |
+| updated_at | TIMESTAMPTZ | UTC，預設 `now()`        |
 
 ### 10.2 reports
 
@@ -992,30 +992,16 @@ Response 200: { "data": { ... } }
 Response 204
 ```
 
-### 11.3 Auth API
+### 11.3 Auth 介面（Supabase Auth SDK）
 
-**POST /auth/google**
+本系統不實作自建 `/auth/*` REST 端點，前端統一透過 `frontend/src/stores/auth.ts` 封裝 `@supabase/supabase-js` 的 Auth API：
 
-```
-Request Body: { "code": "google_oauth_code" }
-Response 200: { "data": { "user": {...}, "access_token": "...", "expires_in": 604800 } }
-Error 401: { "error": "OAUTH_FAILED", "message": "Google 授權失敗" }
-```
+- **Google OAuth 登入**：`supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } })`
+- **取得初始 Session**：`supabase.auth.getSession()`
+- **監聽驗證狀態變更**：`supabase.auth.onAuthStateChange((event, session) => ...)`（涵蓋登入、登出與自動 token refresh）
+- **登出**：`supabase.auth.signOut()`
 
-**POST /auth/refresh**
-
-```
-（使用 HttpOnly Cookie 中的 Refresh Token）
-Response 200: { "data": { "access_token": "...", "expires_in": 604800 } }
-Error 401: { "error": "TOKEN_EXPIRED" }
-```
-
-**POST /auth/logout**
-
-```
-Response 200
-（清除 Refresh Token Cookie，後端加入黑名單）
-```
+> 系統邊界與資料流請參閱 [system_architecture.md](../architecture/system_architecture.md)。
 
 ---
 
@@ -1023,12 +1009,12 @@ Response 200
 
 ### 12.1 帳號 / 驗證類
 
-| 錯誤代碼        | 觸發情境              | 前端處理                                                 |
-| --------------- | --------------------- | -------------------------------------------------------- |
-| `OAUTH_FAILED`  | Google OAuth 授權失敗 | 顯示「登入失敗，請再試一次」+ 重試按鈕                   |
-| `UNAUTHORIZED`  | JWT 已過期或無效      | 自動嘗試 Refresh；失敗則導向登入頁                       |
-| `FORBIDDEN`     | 存取他人資料          | 顯示「無權限存取」錯誤頁                                 |
-| `TOKEN_EXPIRED` | Refresh Token 過期    | 清除 Session，導向登入頁，提示「登入已逾期，請重新登入」 |
+| 錯誤代碼           | 觸發情境                                      | 前端處理                                                       |
+| ------------------ | --------------------------------------------- | -------------------------------------------------------------- |
+| `OAUTH_FAILED`     | Google OAuth 授權失敗、取消授權或回調含 error | 留在 `/login`，顯示明確錯誤訊息（如授權未完成）並解鎖登入按鈕  |
+| `AUTH_INIT_FAILED` | 啟動時 `getSession()` 失敗或連線異常          | 記錄錯誤、重置初始化狀態供重試，未取得 session 時導向 `/login` |
+| `UNAUTHORIZED`     | Supabase session 過期或無效                   | 透過 `onAuthStateChange` 與路由守衛導向 `/login` 重新登入      |
+| `FORBIDDEN`        | 存取非本人資料（PostgreSQL RLS 拒絕）         | 拒絕寫入／回傳空結果，前端顯示權限或操作失敗提示               |
 
 ### 12.2 資料驗證類
 
@@ -1162,15 +1148,15 @@ Response 200
 
 ### NFR-05 安全性
 
-| 項目             | 實作方式                                               |
-| ---------------- | ------------------------------------------------------ |
-| 身份驗證         | Google OAuth 2.0 + JWT                                 |
-| API 授權         | 每個 API 驗證 JWT 的 `user_id` 與資源的 `user_id` 一致 |
-| XSS 防護         | CSP Header + React/Vue 預設 escaping                   |
-| Input Validation | 前端 + 後端雙層驗證                                    |
-| CSRF 防護        | SameSite=Strict Cookie                                 |
-| SQL Injection    | 使用 ORM（Prisma/TypeORM）參數化查詢                   |
-| Rate Limiting    | `/auth/*` 每分鐘最多 10 次請求                         |
+| 項目             | 實作方式                                                                  |
+| ---------------- | ------------------------------------------------------------------------- |
+| 身份驗證         | Supabase Auth（Google OAuth 2.0）                                         |
+| 資料授權         | PostgreSQL Row Level Security (RLS) 搭配 `auth.uid()`，不單靠前端條件判斷 |
+| 金鑰邊界         | 前端僅使用 `VITE_SUPABASE_PUBLISHABLE_KEY`，嚴禁暴露 `service role key`   |
+| XSS 防護         | Vue 預設 template escaping                                                |
+| Input Validation | 前端 Zod Schema + 資料庫型別／Check Constraint 雙層驗證                   |
+| SQL Injection    | 透過 Supabase Client 參數化查詢存取 PostgreSQL                            |
+| Rate Limiting    | 採用 Supabase Auth 內建驗證限流機制                                       |
 
 ---
 
@@ -1356,21 +1342,20 @@ Response 200
 
 ### AC-06 Google OAuth 登入
 
-**Given** 使用者尚未登入，前往任何頁面
-**When** 系統重定向至 `/login`
-**Then** 顯示「以 Google 登入」按鈕
+**Given** 使用者尚未登入，前往任何需驗證頁面
+**When** 前端路由守衛檢查 `authStore.session` 為空
+**Then** 重定向至 `/login`，顯示「以 Google 帳號登入」按鈕
 
-**Given** 使用者點擊「以 Google 登入」並完成 Google 授權
-**When** 回調完成
+**Given** 使用者點擊「以 Google 帳號登入」並完成 Google 授權
+**When** Supabase OAuth 回調完成並建立有效 session
 **Then**
 
-- 後端建立或更新 User 記錄
-- 發放 JWT（HttpOnly Cookie）
-- 導向首頁（Pending List）
+- Supabase Auth 建立或更新使用者驗證資料，前端 `authStore` 同步 `session` 與 `user`
+- 路由守衛導向首頁（待辦清單 `/`）
 
-**Given** Google OAuth 失敗（使用者取消授權）
-**When** 回調含 error 參數
-**Then** 留在 `/login`，顯示「登入失敗：Google 授權未完成，請再試一次」
+**Given** Google OAuth 失敗（例如使用者取消授權或呼叫失敗）
+**When** 回調 URL 含 `error` 參數或 `signInWithOAuth` 拋出錯誤
+**Then** 留在 `/login`，解鎖登入按鈕並顯示「登入失敗：Google 授權未完成，請再試一次」（或其他明確錯誤提示）
 
 ---
 
@@ -1409,7 +1394,7 @@ Response 200
 | 多人協作設計            | Pending (Phase 3) | 案件共享範圍？通報單位 vs 個人帳號                      |
 | 公告通知的 Overdue 機制 | 確認中            | 公告通知無 announced_due_at，目前不參與 Overdue 判斷    |
 | Mobile 版 UX            | Pending (Phase 2) | 目前 Desktop First，行動裝置可用但不優化佈局            |
-| Refresh Token 儲存策略  | 技術決策          | HttpOnly Cookie vs DB 黑名單，需與工程師確認            |
+| Refresh Token 儲存策略  | 已決策（Supabase Auth） | 由 Supabase Auth SDK 管理 session 與自動續期，資料權限由 PostgreSQL RLS 保護 |
 | Cron Job 平台           | 技術決策          | Node-cron vs Serverless Scheduled Functions vs pg_cron  |
 | 錯過提醒的推送時間窗口  | 待確認            | 24 小時內的錯過提醒是否補送？目前規格為彙整顯示，不補送 |
 

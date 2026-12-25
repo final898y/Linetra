@@ -12,7 +12,11 @@ router.beforeEach(async (to, _from, next) => {
 
   // Ensure auth is initialized before checking meta
   if (authStore.loading) {
-    await authStore.initialize()
+    try {
+      await authStore.initialize()
+    } catch (error) {
+      console.error('Auth initialization failed:', error)
+    }
   }
 
   const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)

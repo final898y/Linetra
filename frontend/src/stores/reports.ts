@@ -215,12 +215,12 @@ export const useReportStore = defineStore('report', () => {
     if (error) throw error
   }
 
-  const upsertTags = async (tagNames: string[]) => {
-    const tagsToInsert = tagNames.map((name) => ({ name }))
+  const upsertTags = async (tagNames: string[], userId: string) => {
+    const tagsToInsert = tagNames.map((name) => ({ name, user_id: userId }))
     const { data, error } = await supabase
       .from('tags')
-      .upsert(tagsToInsert, { onConflict: 'name' })
-      .select('id, name')
+      .upsert(tagsToInsert, { onConflict: 'user_id,name' })
+      .select('id, name, user_id')
 
     if (error) throw error
     return data as Tag[]

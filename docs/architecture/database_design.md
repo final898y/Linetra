@@ -1,14 +1,14 @@
 ---
 title: Linetra 資料庫資料模型與安全設計 (Database Design)
-version: v1.2
-date: 2026-11-19
-status: Verified with Pending Decisions
+version: v1.3
+date: 2026-12-25
+status: Verified
 author: Linetra Dev Team
 ---
 
 # Linetra 資料庫資料模型與安全設計
 
-> 本文件依 2026-11-19 收到的 Supabase `public` schema、constraint、trigger、index、enum 與 RLS 匯出結果，以及 repository 目前的型別與資料存取程式整理。`youth_policy_update` enum migration 已於 Supabase 完成；目前僅保留 RLS 與共享資料權限的待確認決策。
+> 本文件依 Supabase `public` schema、constraint、trigger、index、enum 與 RLS 驗證結果，以及 repository 目前的型別與資料存取程式整理。2026-12-25 已完成 `auth.users` 同步 trigger 補強與 `RLS-001` ~ `RLS-004` 權限收斂（含 `tags` 個人專屬標籤遷移）。
 
 ## 1. 文件責任與資料來源
 
@@ -35,7 +35,7 @@ author: Linetra Dev Team
 
 ### 2.1 `users`：使用者 profile
 
-目前遠端 `public.users` 已存在，且其他資料表的 `user_id` / `created_by` 會關聯至它。`id` 的實際參照來源與 `auth.users` 的同步方式仍需另外確認。
+目前遠端 `public.users` 已存在，主鍵 `id` 參照 `auth.users(id) ON DELETE CASCADE`，其他資料表的 `user_id` / `created_by` 皆關聯至它。`auth.users` 透過 `on_auth_user_synced`（`AFTER INSERT OR UPDATE OF email, raw_user_meta_data`）呼叫 `public.handle_new_user()` 自動同步至 `public.users`。
 
 | 欄位 | 遠端型別 | 可空 | 預設值 |
 | --- | --- | --- | --- |
@@ -74,7 +74,7 @@ author: Linetra Dev Team
 | --- | --- | --- | --- |
 | `id` | `uuid` | 否 | 主鍵 |
 | `report_id` | `uuid` | 否 | 關聯 `reports.id` |
-| `item_type` | `report_item_type` | 否 | enum 值需另以 Supabase 查詢確認 |
+| `item_type` | `report_item_type` | 否 | 見第 4 節 Enum 定義 |
 | `content` | `text` | 否 | 明細內容 |
 | `sort_order` | `smallint` | 是 | `0` |
 
@@ -84,7 +84,7 @@ author: Linetra Dev Team
 
 | 資料表 | 主要欄位 | 關聯 |
 | --- | --- | --- |
-| `tags` | `id`, `name` | `name` 已有 unique constraint |
+| `tags` | `id`, `user_id`, `name` | `user_id` 關聯 `users.id`（`ON DELETE CASCADE`），`(user_id, name)` 為 unique constraint |
 | `report_tags` | `report_id`, `tag_id` | 分別關聯 `reports.id` 與 `tags.id`，已使用複合 primary key |
 
 ### 2.5 `document_templates`：公文範本主檔
@@ -117,11 +117,11 @@ author: Linetra Dev Team
 | `id` | `uuid` | 否 | 主鍵 |
 | `user_id` | `uuid` | 否 | 擁有者 |
 | `title` | `text` | 否 | 記事標題 |
-| `category` | `key_note_category` | 否 | enum 值需另以 Supabase 查詢確認 |
+| `category` | `key_note_category` | 否 | 見第 4 節 Enum 定義 |
 | `content` | `text` | 否 | 記事內容 |
 | `is_pinned` | `boolean` | 否 | 是否置頂 |
 | `sort_order` | `integer` | 否 | 顯示順序 |
-| `status` | `key_note_status` | 否 | 預設 `active`，enum 值需另確認 |
+| `status` | `key_note_status` | 否 | 預設 `active`，見第 4 節 Enum 定義 |
 | `valid_from` | `date` | 是 | 生效日期 |
 | `valid_until` | `date` | 是 | 失效日期 |
 | `created_at` | `timestamptz` | 否 | 建立時間 |
@@ -138,17 +138,11 @@ author: Linetra Dev Team
 | `sort_order` | `integer` | 否 | 顯示順序 |
 | `created_at` | `timestamptz` | 否 | 建立時間 |
 
-## 3. 目前前端未驗證的資料表與能力
+## 3. 已驗證補充說明與規劃中資料表
 
-### 3.1 `users`
+### 3.1 `users`（已驗證）
 
-前端型別中的多個 foreign key 指向 `users`，但目前 `database.types.ts` 沒有 `users` table 定義。需確認它是：
-
-- Supabase `auth.users` 的直接關聯；或
-- 自建的 `public.users` profile table；或
-- 型別快照尚未完整產生。
-
-在 Supabase 回傳結果確認前，不應在本文件宣稱其欄位或 trigger 已存在。
+已確認為自建 `public.users` profile table，主鍵 `id` 參照 `auth.users(id) ON DELETE CASCADE`，並由 `auth.users` 上的 `on_auth_user_synced` trigger 呼叫 `public.handle_new_user()` 自動同步。`frontend/src/types/database.types.ts` 亦已補上 `users` 型別定義。
 
 ### 3.2 `notification_rules` 與 `notification_logs`
 
@@ -191,7 +185,7 @@ erDiagram
     KEY_NOTES ||--o{ KEY_NOTE_LINKS : contains
 ```
 
-圖中的 `USERS` 代表目前文件假設的擁有者關聯，正式關聯目標需由 Supabase schema 確認。
+圖中的 `USERS` 代表 `public.users`，主鍵 `id` 參照 `auth.users(id) ON DELETE CASCADE`，並由 `on_auth_user_synced` trigger 自動同步。
 
 ## 6. RLS 設計原則
 
@@ -219,11 +213,11 @@ RLS 必須由資料庫層保護，不能只依賴 Vue 的篩選條件或 store �
 
 | 資料表 | Policy 範圍 | 實際條件 |
 | --- | --- | --- |
-| `users` | SELECT | `auth.uid() = id`，角色為 `public` |
+| `users` | SELECT / UPDATE | `auth.uid() = id`，角色為 `authenticated`（UPDATE 含 `WITH CHECK`） |
 | `reports` | ALL | `auth.uid() = user_id`，含 `WITH CHECK` |
-| `report_items` | ALL | 透過 `reports.user_id = auth.uid()` 驗證案件擁有者 |
-| `report_tags` | SELECT / INSERT / DELETE | 目前條件為 `true`，只限制角色為 `authenticated` |
-| `tags` | SELECT / INSERT / UPDATE | 目前條件為 `true`，屬於所有 authenticated 使用者共享操作 |
+| `report_items` | ALL | 透過 `reports.user_id = auth.uid()` 驗證案件擁有者，含明確 `WITH CHECK` |
+| `report_tags` | ALL | 透過 `reports.user_id = auth.uid()` 與 `tags.user_id = auth.uid()` 雙重驗證擁有者，含明確 `WITH CHECK` |
+| `tags` | ALL | `auth.uid() = user_id`（角色 `authenticated`），含明確 `WITH CHECK` |
 | `document_templates` | ALL | `auth.uid() = user_id`，含 `WITH CHECK` |
 | `document_template_versions` | ALL | 透過所屬範本的 `user_id = auth.uid()` 驗證 |
 | `key_notes` | ALL | `auth.uid() = user_id`，含 `WITH CHECK` |
@@ -231,12 +225,12 @@ RLS 必須由資料庫層保護，不能只依賴 Vue 的篩選條件或 store �
 
 ### 6.2 需要確認或修正的安全議題
 
-1. `report_tags` 的 SELECT、INSERT、DELETE policy 都是 `true`。任何已登入使用者只要知道 ID，就可能讀取、建立或刪除其他使用者的案件標籤關聯。若案件標籤是個人資料，應改為透過 `reports.user_id = auth.uid()` 驗證；若標籤關聯刻意是共享資料，也應在文件中明確說明這個決策。
-2. `tags` 的 policy 允許所有 authenticated 使用者更新任意標籤，這只有在標籤是全域共享字典時才合理。若標籤應屬於個人或組織，需增加 owner 欄位或改採擁有者關聯 policy。
-3. `report_items` 的 policy 查詢結果 `with_check` 為 `null`。需確認 PostgreSQL 對 `ALL` policy 的實際套用方式，並建議明確補上與 `USING` 相同的 `WITH CHECK`，避免日後更新 `report_id` 時產生越權關聯。
-4. `users` 只有 SELECT policy，且角色為 `public`；需確認是否刻意允許匿名角色進入 policy evaluation，實際資料仍由 `auth.uid() = id` 限制。若 profile 只供登入使用者使用，可考慮改為 `authenticated` 角色以縮小政策範圍。
+1. ~~(`report_tags`)~~ 已於 2026-12-25 移除寬鬆的 `true` policy，改為同時驗證 `reports.user_id = auth.uid()` 與 `tags.user_id = auth.uid()`（含 `WITH CHECK`）。
+2. ~~(`tags`)~~ 已於 2026-12-25 改為個人專屬標籤（新增 `user_id NOT NULL`、改為 `UNIQUE (user_id, name)`），RLS 收斂為 `auth.uid() = user_id`（含 `WITH CHECK`）。
+3. ~~(`report_items`)~~ 已於 2026-12-25 補上明確 `WITH CHECK`，與 `USING` 條件一致。
+4. ~~(`users`)~~ 已於 2026-12-25 將 SELECT policy 角色限縮為 `authenticated`，並新增本人 UPDATE policy（`authenticated`，含 `WITH CHECK`）。
 
-目前 RLS 已大致符合 reports、templates、notes 的 owner 模型，但 `report_tags` 與 `tags` 的共享權限必須由產品需求確認後，才能判定是設計決策還是安全缺口。
+目前 9 張 `public` table 的 RLS 均已符合嚴格的個人擁有者隔離模型（`authenticated` 角色且含明確 `WITH CHECK`）。
 
 ### 6.3 待產品確認事項
 
@@ -244,12 +238,12 @@ RLS 必須由資料庫層保護，不能只依賴 Vue 的篩選條件或 store �
 
 | 編號 | 待確認事項 | 目前狀態 | 後續影響 |
 | --- | --- | --- | --- |
-| RLS-001 | `report_tags` 是否只能由案件擁有者操作？ | 待確認 | 若為個人資料，需將 SELECT、INSERT、DELETE 改為依 `reports.user_id = auth.uid()` 驗證 |
-| RLS-002 | `tags` 是否為全域共享標籤？ | 待確認 | 若非共享資料，需增加 owner 關聯或改寫 policy |
-| RLS-003 | `report_items` 是否補上明確的 `WITH CHECK`？ | 待確認 | 建議與目前 `USING` 條件一致，避免更新 `report_id` 造成越權關聯 |
-| RLS-004 | `users` policy 是否應限縮為 `authenticated`？ | 待確認 | 若 profile 僅供登入使用者使用，應縮小 policy 角色範圍 |
+| RLS-001 | `report_tags` 是否只能由案件擁有者操作？ | 已完成 | 已改為同時驗證 `reports.user_id = auth.uid()` 與 `tags.user_id = auth.uid()`（含 `WITH CHECK`） |
+| RLS-002 | `tags` 是否為全域共享標籤？ | 已完成 | 採個人專屬標籤：新增 `user_id NOT NULL`、`UNIQUE (user_id, name)`，RLS 限制 `auth.uid() = user_id` |
+| RLS-003 | `report_items` 是否補上明確的 `WITH CHECK`？ | 已完成 | 已補上與 `USING` 一致的明確 `WITH CHECK` |
+| RLS-004 | `users` policy 是否應限縮為 `authenticated`？ | 已完成 | 已將 SELECT 限縮為 `authenticated`，並預先開放本人 UPDATE policy |
 
-在上述決策確認前，這些 policy 視為目前遠端狀態紀錄，不視為建議的最終安全設定。
+上述 4 項 RLS 決策均已於 2026-12-25 完成驗證與套用。
 
 ## 7. Index、trigger 與 constraint
 
@@ -258,7 +252,7 @@ RLS 必須由資料庫層保護，不能只依賴 Vue 的篩選條件或 store �
 - `reports`、`report_items`、`tags`、`report_tags`、`users`、`document_templates`、`document_template_versions`、`key_notes`、`key_note_links` 均存在。
 - 各資料表均有 primary key。
 - `reports.user_id`、`report_items.report_id`、`report_tags.report_id`、`report_tags.tag_id`、`document_templates.user_id`、`document_template_versions.template_id`、`document_template_versions.created_by`、`key_notes.user_id`、`key_note_links.note_id` 有 foreign key 快照。
-- `tags.name` 有 unique constraint。
+- `tags(user_id, name)` 有 unique constraint（`tags_user_id_name_key`）。
 - `document_template_versions(template_id, version_no)` 有 unique constraint。
 - `reports`、`document_templates`、`key_notes` 有 `handle_updated_at()` 的 `BEFORE UPDATE` trigger。
 - `report_tags(report_id, tag_id)` 使用複合 primary key。
@@ -285,7 +279,7 @@ RLS 必須由資料庫層保護，不能只依賴 Vue 的篩選條件或 store �
 | `reports` | `idx_reports_status_pending` | `(status, announced_due_at)`，只限 `status = 'pending'` |
 | `reports` | `idx_reports_user_status_due` | `(user_id, status, announced_due_at)` |
 | `tags` | `tags_pkey` | `(id)` unique |
-| `tags` | `tags_name_key` | `(name)` unique |
+| `tags` | `tags_user_id_name_key` | `(user_id, name)` unique |
 | `users` | `users_pkey` | `(id)` unique |
 
 ### 7.3 已驗證的 Function 與 Trigger
@@ -308,6 +302,7 @@ $function$;
 
 | 資料表 | Trigger | 時機 |
 | --- | --- | --- |
+| `auth.users` | `on_auth_user_synced` | `AFTER INSERT OR UPDATE OF email, raw_user_meta_data`（呼叫 `public.handle_new_user()`，`SECURITY DEFINER` + `SET search_path = public`） |
 | `reports` | `tr_reports_updated_at` | `BEFORE UPDATE` |
 | `document_templates` | `tr_document_templates_updated_at` | `BEFORE UPDATE` |
 | `key_notes` | `tr_key_notes_updated_at` | `BEFORE UPDATE` |
@@ -321,6 +316,7 @@ $function$;
 | `report_items.report_id` | `reports(id)` | `CASCADE` |
 | `report_tags.report_id` | `reports(id)` | `CASCADE` |
 | `report_tags.tag_id` | `tags(id)` | `CASCADE` |
+| `tags.user_id` | `users(id)` | `CASCADE` |
 | `document_templates.user_id` | `users(id)` | `CASCADE` |
 | `document_template_versions.template_id` | `document_templates(id)` | `CASCADE` |
 | `document_template_versions.created_by` | `users(id)` | `RESTRICT` |
@@ -429,9 +425,8 @@ where event_object_schema = 'public'
 order by event_object_table, trigger_name;
 ```
 
-另外建議補充 enum 值與 function 定義：
-
 ```sql
+-- 5. enum 值
 select
   n.nspname as schema_name,
   t.typname as enum_name,
@@ -445,6 +440,7 @@ order by t.typname, e.enumsortorder;
 ```
 
 ```sql
+-- 6. function 定義
 select
   n.nspname as schema_name,
   p.proname as function_name,
@@ -455,5 +451,3 @@ join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
 order by p.proname;
 ```
-
-完成上述 RLS 決策，並補記 `youth_policy_update` migration 歷史後，本文即可從 `Verified with Pending Decisions` 更新為完整驗證版本。

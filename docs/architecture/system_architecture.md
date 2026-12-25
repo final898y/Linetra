@@ -1,7 +1,7 @@
 ---
 title: Linetra 系統架構總覽 (System Architecture)
-version: v1.1
-date: 2026-11-19
+version: v1.2
+date: 2026-12-25
 status: Active
 author: Linetra Dev Team
 ---
@@ -12,7 +12,7 @@ author: Linetra Dev Team
 
 ## 1. 目前架構定位
 
-Linetra 目前是以 Vue 3、TypeScript、Vite、Pinia 與 Supabase Client 為核心的前端應用程式。資料存取與驗證透過 Supabase 提供的服務完成；repository 目前沒有獨立的 `backend/`、`supabase/` 或 Edge Functions 原始碼目錄。
+Linetra 目前是以 Vue 3、TypeScript、Vite、Pinia 與 Supabase Client 為核心的前端應用程式。資料存取與驗證透過 Supabase 提供的服務完成；repository 已建立 `supabase/migrations/` 維護資料庫 schema migration，但目前沒有獨立的 `backend/` 或 Edge Functions 原始碼目錄。
 
 ```mermaid
 flowchart LR
@@ -36,7 +36,8 @@ flowchart LR
 | 報告與報告項目資料存取 | `frontend/src/stores/reports.ts` | 已實作 |
 | 知識庫資料存取 | `frontend/src/stores/knowledge.ts` | 已實作 |
 | 資料型別 | `frontend/src/types/database.types.ts` | 已維護前端型別 |
-| Supabase Edge Functions | `supabase/` 或其他 backend 目錄 | repository 尚未提供原始碼 |
+| 資料庫 Migration | `supabase/migrations/` | 已建立 baseline schema migration |
+| Supabase Edge Functions | `supabase/functions/` 或其他 backend 目錄 | repository 尚未提供原始碼 |
 | Cron、逾期掃描與推播 | 外部 Supabase 設定或服務 | 本文件只保留規劃邊界，不視為已完成能力 |
 
 ## 2. 系統分層

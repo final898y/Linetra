@@ -1,7 +1,7 @@
 ---
 title: Linetra — 專案提交日誌 (Commit Log)
 version: v1.0
-date: 2026-11-19
+date: 2026-12-25
 status: Active
 author: Linetra Dev Team
 ---
@@ -1364,8 +1364,8 @@ author: Linetra Dev Team
 
 ---
 
-### [2026-11-19 00:36:46] [Message: Pending]
-- **Commit Hash:** `[Hash: Pending]`
+### [2026-11-19 00:36:46] docs(architecture): reorganize architecture and guides
+- **Commit Hash:** `b86537d`
 
 **變更檔案 (Changed Files):**
 - README.md
@@ -1382,5 +1382,33 @@ author: Linetra Dev Team
 - docs/guides/google_calendar_meeting_end_time_migration.md
 - docs/guides/supabase_setup_guide.md
 - docs/history/2026-11-19-organize-architecture-and-guides.md
+
+---
+
+### [2026-12-25 17:20:40] [Message: Pending]
+- **Commit Hash:** `[Hash: Pending]`
+
+**變更檔案 (Changed Files):**
+- README.md
+- docs/architecture/database_design.md
+- docs/architecture/project_architecture_guidelines.md
+- docs/architecture/system_architecture.md
+- docs/guides/supabase_setup_guide.md
+- docs/history/2026-12-25-auth-rls-and-supabase-migrations.md
+- docs/product/prd.md
+- frontend/src/App.vue
+- frontend/src/router/index.ts
+- frontend/src/stores/auth.ts
+- frontend/src/stores/reports.ts
+- frontend/src/types/database.types.ts
+- frontend/src/views/LoginView.vue
+- frontend/src/views/ReportCreateView.vue
+- frontend/tests/stores/auth.spec.ts
+- frontend/tests/stores/reports.spec.ts
+- frontend/tests/views/LoginView.spec.ts
+- supabase/.gitignore
+- supabase/README.md
+- supabase/config.jsonc
+- supabase/migrations/20261225000000_baseline_schema.sql
 
 ---

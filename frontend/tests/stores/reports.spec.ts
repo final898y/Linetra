@@ -234,4 +234,26 @@ describe('ReportStore', () => {
 
     expect(orMock).not.toHaveBeenCalled()
   })
+
+  it('should upsert personal tags with user_id and composite conflict target', async () => {
+    const store = useReportStore()
+    const selectMock = vi.fn().mockResolvedValue({
+      data: [{ id: 'tag-1', name: '急件', user_id: 'user-1' }],
+      error: null,
+    })
+    const upsertMock = vi.fn().mockReturnValue({ select: selectMock })
+
+    vi.mocked(supabase.from).mockReturnValue({
+      upsert: upsertMock,
+    } as unknown as ReturnType<typeof supabase.from>)
+
+    const result = await store.upsertTags(['急件'], 'user-1')
+
+    expect(supabase.from).toHaveBeenCalledWith('tags')
+    expect(upsertMock).toHaveBeenCalledWith([{ name: '急件', user_id: 'user-1' }], {
+      onConflict: 'user_id,name',
+    })
+    expect(selectMock).toHaveBeenCalledWith('id, name, user_id')
+    expect(result).toEqual([{ id: 'tag-1', name: '急件', user_id: 'user-1' }])
+  })
 })

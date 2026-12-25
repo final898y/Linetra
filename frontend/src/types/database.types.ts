@@ -1,6 +1,33 @@
 export interface Database {
   public: {
     Tables: {
+      users: {
+        Row: {
+          avatar_url: string | null
+          created_at: string | null
+          email: string
+          id: string
+          name: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string | null
+          email: string
+          id: string
+          name?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string | null
+          email?: string
+          id?: string
+          name?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       reports: {
         Row: {
           actual_due_at: string | null
@@ -88,16 +115,27 @@ export interface Database {
         Row: {
           id: string
           name: string
+          user_id: string
         }
         Insert: {
           id?: string
           name: string
+          user_id: string
         }
         Update: {
           id?: string
           name?: string
+          user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'tags_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'users'
+            referencedColumns: ['id']
+          },
+        ]
       }
       report_tags: {
         Row: {

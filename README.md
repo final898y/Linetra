@@ -7,7 +7,7 @@
 | **專案版本 (Version)**      | `v1.3`                  |
 | **開發狀態 (Status)**       | 開發中 (In Development) |
 | **建立日期 (Created Date)** | 2026-05-24              |
-| **最後更新 (Last Updated)** | 2026-11-18              |
+| **最後更新 (Last Updated)** | 2026-12-25              |
 | **主要作者 (Author)**       | Linetra Dev Team        |
 | **授權條款 (License)**      | [MIT License](LICENSE)  |
 
@@ -21,6 +21,7 @@ Linetra 是一款專為行政承辦人設計的通報管理平台，旨在解決
 - **[產品需求文件 (PRD)](docs/product/prd.md)**: 定義核心功能、狀態機與時間模型。
 - **[系統架構設計 (Architecture)](docs/architecture/system_architecture.md)**: 基於 Supabase 的 Serverless 方案說明。
 - **[資料庫設計 (Database Design)](docs/architecture/database_design.md)**: SQL Schema、RLS 政策與索引優化。
+- **[Supabase 建置與 Migration 手冊 (Supabase Setup Guide)](docs/guides/supabase_setup_guide.md)**: Supabase 初始化、`supabase/migrations/` 管理流程與 RLS 驗證。
 - **[自動化任務規劃 (Edge Functions)](docs/architecture/edge_functions_design.md)**: 尚未部署的逾期掃描、Cron 與提醒功能規劃。
 - **[前端架構與開發規範 (Frontend Architecture)](docs/architecture/project_architecture_guidelines.md)**: Vue 3 分層、型別、模板引擎與測試規範。
 - **[報告模板新增與擴充指南 (Report Template Extension Guide)](docs/guides/report_template_extension_guide.md)**: 模板 registry、表單 metadata、Strategy、下游行為與測試流程。

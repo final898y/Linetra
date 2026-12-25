@@ -8,7 +8,9 @@ const authStore = useAuthStore()
 
 onMounted(() => {
   if (isConfigured) {
-    authStore.initialize()
+    authStore.initialize().catch((error) => {
+      console.error('Auth initialization failed:', error)
+    })
   }
 })
 </script>

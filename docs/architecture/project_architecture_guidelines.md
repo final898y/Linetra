@@ -1,7 +1,7 @@
 ---
 title: Linetra 專案架構與開發規範指南
-version: v1.3
-date: 2026-11-19
+version: v1.4
+date: 2026-12-25
 status: Active
 author: Linetra Dev Team
 ---
@@ -13,15 +13,15 @@ author: Linetra Dev Team
 | **文件版本 (Version)** | `v1.2` |
 | **文件狀態 (Status)** | `Active` |
 | **建立日期 (Created Date)** | 2026-05-24 |
-| **最後更新 (Last Updated)** | 2026-11-19 |
+| **最後更新 (Last Updated)** | 2026-12-25 |
 | **主要作者 (Author)** | Linetra Dev Team |
 | **適用範圍 (Scope)** | Linetra monorepo、前端功能、報告模板、測試與文件流程 |
 
 ## 1. 架構現況
 
-Linetra 目前是一個以 Vue 3、TypeScript、Vite 與 Supabase Client 為核心的前端應用程式。資料存取透過 `frontend/src/api/supabase.ts` 與 Pinia stores 封裝；目前 repository 沒有獨立的 `backend/` 或 `supabase/` 目錄，也沒有在本地維護 Edge Functions 或 migration 原始碼。
+Linetra 目前是一個以 Vue 3、TypeScript、Vite 與 Supabase Client 為核心的前端應用程式。資料存取透過 `frontend/src/api/supabase.ts` 與 Pinia stores 封裝；資料庫 schema migration 統一維護於 `supabase/migrations/`，目前 repository 沒有獨立的 `backend/` 或 Edge Functions 原始碼目錄。
 
-因此，新增功能時應以目前 repository 的實際結構為準，不應直接套用尚未建立的 backend、CI/CD 或 Supabase CLI 目錄。
+因此，新增功能時應以目前 repository 的實際結構為準，不應直接套用尚未建立的 backend、Edge Functions 或 CI/CD 目錄。
 
 ### 1.1 技術邊界
 
@@ -104,6 +104,9 @@ D:\Repos\Linetra\
 │   ├── guides/
 │   ├── history/
 │   └── product/
+├── supabase/
+│   ├── config.jsonc
+│   └── migrations/
 ├── tools/
 │   ├── git-hooks/
 │   └── skills/
