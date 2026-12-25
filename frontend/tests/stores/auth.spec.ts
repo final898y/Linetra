@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import type { AuthChangeEvent, AuthError, Session, User } from '@supabase/supabase-js'
 import { useAuthStore } from '@/stores/auth'
 import { supabase } from '@/api/supabase'
+import { DEMO_GUEST_USER, setGuestModeStored } from '@/mocks/demoData'
 
 // Mock supabase
 vi.mock('@/api/supabase', () => ({
@@ -35,6 +36,7 @@ describe('Auth Store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
+    setGuestModeStored(false)
     window.history.replaceState({}, '', '/')
   })
 
@@ -194,5 +196,46 @@ describe('Auth Store', () => {
 
     authStore.clearError()
     expect(authStore.error).toBeNull()
+  })
+
+  it('enters, restores, and exits guest mode without touching Supabase', async () => {
+    const authStore = useAuthStore()
+    authStore.enterGuestMode()
+
+    expect(authStore.isGuest).toBe(true)
+    expect(authStore.session).toBeNull()
+    expect(authStore.user).toEqual(DEMO_GUEST_USER)
+
+    // New Pinia instance simulates page refresh restoring guest mode
+    setActivePinia(createPinia())
+    const restoredStore = useAuthStore()
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({
+      data: { session: null },
+      error: null,
+    })
+
+    await restoredStore.initialize()
+    expect(restoredStore.isGuest).toBe(true)
+    expect(restoredStore.user).toEqual(DEMO_GUEST_USER)
+
+    await restoredStore.signOut()
+    expect(supabase.auth.signOut).not.toHaveBeenCalled()
+    expect(restoredStore.isGuest).toBe(false)
+    expect(restoredStore.user).toBeNull()
+  })
+
+  it('automatically exits guest mode when a real Supabase session is found', async () => {
+    setGuestModeStored(true)
+    const authStore = useAuthStore()
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({
+      data: { session: mockSession },
+      error: null,
+    })
+
+    await authStore.initialize()
+
+    expect(authStore.isGuest).toBe(false)
+    expect(authStore.session).toEqual(mockSession)
+    expect(authStore.user).toEqual(mockUser)
   })
 })

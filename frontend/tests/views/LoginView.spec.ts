@@ -10,16 +10,23 @@ vi.mock('/logo.svg', () => ({
 const mocks = vi.hoisted(() => ({
   signInWithGoogle: vi.fn(),
   clearError: vi.fn(),
+  enterGuestMode: vi.fn(),
+  routerPush: vi.fn(),
 }))
 
 const mockAuthStore = reactive({
   error: null as string | null,
   signInWithGoogle: mocks.signInWithGoogle,
+  enterGuestMode: mocks.enterGuestMode,
   clearError: () => {
     mockAuthStore.error = null
     mocks.clearError()
   },
 })
+
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push: mocks.routerPush }),
+}))
 
 vi.mock('@/stores/auth', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/stores/auth')>()
@@ -137,5 +144,14 @@ describe('LoginView.vue', () => {
     expect(wrapper.get('[data-testid="login-error"]').text()).toBe(
       '驗證狀態初始化失敗，請重新整理或再次登入'
     )
+  })
+
+  it('enters guest preview mode and navigates to dashboard when clicking guest button', async () => {
+    const wrapper = mount(LoginView)
+
+    await wrapper.get('[data-testid="guest-preview-btn"]').trigger('click')
+
+    expect(mocks.enterGuestMode).toHaveBeenCalledTimes(1)
+    expect(mocks.routerPush).toHaveBeenCalledWith({ name: 'dashboard' })
   })
 })

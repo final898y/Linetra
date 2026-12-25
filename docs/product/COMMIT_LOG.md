@@ -1450,8 +1450,12 @@ author: Linetra Dev Team
 
 ---
 
-### [2026-12-25 18:14:40] [Message: Pending]
-- **Commit Hash:** `[Hash: Pending]`
+### [2026-12-25 18:14:40] fix(frontend): preserve OAuth callback errors across auth init and login redirect
+- **Commit Hash:** `15c29c2`
+
+- Capture OAuth callback errors synchronously in auth store before Supabase SDK clears URL hash
+- Preserve query and hash when router redirects unauthenticated users to /login
+- Reuse shared parseOAuthCallbackError helper in LoginView and add regression tests
 
 **變更檔案 (Changed Files):**
 - docs/history/2026-12-25-preserve-oauth-callback-error-on-redirect.md
@@ -1459,6 +1463,27 @@ author: Linetra Dev Team
 - frontend/src/stores/auth.ts
 - frontend/src/views/LoginView.vue
 - frontend/tests/stores/auth.spec.ts
+- frontend/tests/views/LoginView.spec.ts
+
+---
+
+### [2026-12-25 22:47:56] [Message: Pending]
+- **Commit Hash:** `[Hash: Pending]`
+
+**變更檔案 (Changed Files):**
+- README.md
+- docs/history/2026-12-25-add-guest-demo-mode.md
+- frontend/README.md
+- frontend/src/components/layout/MainLayout.vue
+- frontend/src/mocks/demoData.ts
+- frontend/src/router/index.ts
+- frontend/src/stores/auth.ts
+- frontend/src/stores/knowledge.ts
+- frontend/src/stores/reports.ts
+- frontend/src/types/models.ts
+- frontend/src/views/LoginView.vue
+- frontend/tests/stores/auth.spec.ts
+- frontend/tests/stores/reports.spec.ts
 - frontend/tests/views/LoginView.spec.ts
 
 ---

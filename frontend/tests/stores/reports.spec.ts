@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { buildKeywordFilter, useReportStore } from '@/stores/reports'
+import { useAuthStore } from '@/stores/auth'
+import { resetDemoData } from '@/mocks/demoData'
 import { supabase } from '@/api/supabase'
 import type { Report, ReportWithTags } from '@/types/models'
 
@@ -255,5 +257,34 @@ describe('ReportStore', () => {
     })
     expect(selectMock).toHaveBeenCalledWith('id, name, user_id')
     expect(result).toEqual([{ id: 'tag-1', name: '急件', user_id: 'user-1' }])
+  })
+
+  it('loads and mutates local demo reports in guest mode without calling Supabase', async () => {
+    const authStore = useAuthStore()
+    authStore.enterGuestMode()
+    resetDemoData()
+
+    const store = useReportStore()
+    await store.fetchReports()
+
+    expect(supabase.from).not.toHaveBeenCalled()
+    expect(store.reports.length).toBeGreaterThan(0)
+
+    const created = await store.createReport({
+      user_id: 'demo-guest-user',
+      template_type: 'general',
+      subject: '本地試玩通報',
+      status: 'pending',
+    })
+    expect(created.subject).toBe('本地試玩通報')
+    expect(supabase.from).not.toHaveBeenCalled()
+
+    await store.updateStatus(created.id, 'completed')
+    const found = await store.fetchReportById(created.id)
+    expect(found.status).toBe('completed')
+
+    resetDemoData()
+    await store.fetchReports()
+    expect(store.reports.some((r) => r.subject === '本地試玩通報')).toBe(false)
   })
 })

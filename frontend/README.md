@@ -103,6 +103,7 @@ src/
 │   └── layout/          # 版面配置元件（MainLayout）
 ├── composables/         # 共用邏輯（useReportFilters、useReportForm 等）
 ├── config/              # 靜態設定（reportTypes 定義）
+├── mocks/               # 訪客預覽模式範例資料與 localStorage 持久層
 ├── router/              # Vue Router 路由設定
 ├── stores/              # Pinia Store（reports、auth）
 ├── types/               # TypeScript 型別定義
@@ -116,6 +117,9 @@ src/
 ```
 
 ## 核心功能
+
+### 免登入訪客預覽模式 (Guest Demo Mode)
+於 `/login` 點擊「免登入預覽範例」即可免登入體驗完整介面與功能。範例資料（案件、任務、公文範本與重點記事）與試玩變更皆透過獨立命名空間（`linetra:demo:v1:*`）存放於瀏覽器 `localStorage`，不呼叫 Supabase，並於頁首提供「重置範例」與「登入正式帳號」按鈕。
 
 ### 案件看板 (Dashboard)
 以卡片格式展示所有待辦案件，支援多種篩選條件組合（狀態、類型、標籤）、排序，以及隱藏公告或已完成案件的快速開關。

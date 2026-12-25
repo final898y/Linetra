@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { parseOAuthCallbackError, useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
+const router = useRouter()
 const isProcessing = ref(false)
 
 const localError = ref<string | null>(
@@ -22,6 +24,12 @@ const handleLogin = async () => {
     localError.value = authStore.error || '登入失敗，請再試一次'
     console.error('Login failed:', error)
   }
+}
+
+const handleGuestPreview = () => {
+  localError.value = null
+  authStore.enterGuestMode()
+  router.push({ name: 'dashboard' })
 }
 </script>
 
@@ -68,6 +76,19 @@ const handleLogin = async () => {
         </svg>
         {{ isProcessing ? '登入處理中...' : '以 Google 帳號登入' }}
       </button>
+
+      <button
+        type="button"
+        data-testid="guest-preview-btn"
+        :disabled="isProcessing"
+        @click="handleGuestPreview"
+        class="w-full mt-3 flex items-center justify-center gap-2 bg-cream-surface text-cream-text border border-cream-border py-3.5 rounded-2xl font-bold text-base hover:bg-cream-hover transition-all disabled:opacity-70"
+      >
+        免登入預覽範例
+      </button>
+      <p class="mt-3 text-xs text-cream-muted">
+        訪客模式使用瀏覽器本地儲存，可自由試玩且不會寫入雲端資料庫。
+      </p>
 
       <p class="mt-8 text-sm text-cream-muted italic">Design inspired by Throxy</p>
     </div>

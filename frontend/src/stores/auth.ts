@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { supabase } from '@/api/supabase'
 import type { User, Session } from '@supabase/supabase-js'
+import { DEMO_GUEST_USER, isGuestModeStored, setGuestModeStored } from '@/mocks/demoData'
 
 export const parseOAuthCallbackError = (search: string, hash: string): string | null => {
   const searchParams = new URLSearchParams(search)
@@ -38,6 +39,7 @@ let pendingInitialOAuthError: string | null =
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
   const session = ref<Session | null>(null)
+  const isGuest = ref(false)
   const loading = ref(true)
   const error = ref<string | null>(null)
   let initializePromise: Promise<void> | null = null
@@ -45,6 +47,23 @@ export const useAuthStore = defineStore('auth', () => {
 
   const clearError = () => {
     error.value = null
+  }
+
+  const enterGuestMode = () => {
+    error.value = null
+    session.value = null
+    user.value = DEMO_GUEST_USER
+    isGuest.value = true
+    loading.value = false
+    setGuestModeStored(true)
+  }
+
+  const exitGuestMode = () => {
+    isGuest.value = false
+    setGuestModeStored(false)
+    if (!session.value) {
+      user.value = null
+    }
   }
 
   const initialize = () => {
@@ -64,9 +83,13 @@ export const useAuthStore = defineStore('auth', () => {
       if (!authListenerRegistered) {
         supabase.auth.onAuthStateChange((_event, newSession) => {
           session.value = newSession
-          user.value = newSession?.user ?? null
           if (newSession) {
+            isGuest.value = false
+            setGuestModeStored(false)
+            user.value = newSession.user
             error.value = null
+          } else if (!isGuest.value) {
+            user.value = null
           }
           loading.value = false
         })
@@ -77,10 +100,20 @@ export const useAuthStore = defineStore('auth', () => {
       const { data, error: sessionError } = await supabase.auth.getSession()
       if (sessionError) throw sessionError
 
-      session.value = data.session
-      user.value = data.session?.user ?? null
       if (data.session) {
+        isGuest.value = false
+        setGuestModeStored(false)
+        session.value = data.session
+        user.value = data.session.user
         error.value = null
+      } else if (!callbackError && isGuestModeStored()) {
+        session.value = null
+        isGuest.value = true
+        user.value = DEMO_GUEST_USER
+      } else {
+        isGuest.value = false
+        session.value = null
+        user.value = null
       }
       loading.value = false
     })().catch((err) => {
@@ -109,11 +142,17 @@ export const useAuthStore = defineStore('auth', () => {
 
   const signOut = async () => {
     error.value = null
+    if (isGuest.value && !session.value) {
+      exitGuestMode()
+      return
+    }
     const { error: signOutError } = await supabase.auth.signOut()
     if (signOutError) {
       error.value = '登出失敗，請再試一次'
       throw signOutError
     }
+    isGuest.value = false
+    setGuestModeStored(false)
     user.value = null
     session.value = null
   }
@@ -121,9 +160,12 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     user,
     session,
+    isGuest,
     loading,
     error,
     clearError,
+    enterGuestMode,
+    exitGuestMode,
     initialize,
     signInWithGoogle,
     signOut,
