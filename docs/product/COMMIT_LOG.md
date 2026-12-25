@@ -1385,8 +1385,13 @@ author: Linetra Dev Team
 
 ---
 
-### [2026-12-25 17:20:40] [Message: Pending]
-- **Commit Hash:** `[Hash: Pending]`
+### [2026-12-25 17:20:40] feat(root): align auth specs, harden RLS, and add supabase baseline migration
+- **Commit Hash:** `5df4437`
+
+- Align PRD authentication specs with Supabase Auth and PostgreSQL RLS
+- Add error handling and unit tests for auth store, LoginView, App, and router
+- Migrate tags to per-user ownership and tighten RLS across users, report_items, report_tags, and tags
+- Add supabase/migrations baseline schema with on_auth_user_synced trigger and update setup/architecture docs
 
 **變更檔案 (Changed Files):**
 - README.md
@@ -1410,5 +1415,15 @@ author: Linetra Dev Team
 - supabase/README.md
 - supabase/config.jsonc
 - supabase/migrations/20261225000000_baseline_schema.sql
+
+---
+
+### [2026-12-25 17:28:36] [Message: Pending]
+- **Commit Hash:** `[Hash: Pending]`
+
+**變更檔案 (Changed Files):**
+- README.md
+- docs/history/2026-12-25-add-vercel-deploy-guide.md
+- frontend/README.md
 
 ---

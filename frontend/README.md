@@ -147,3 +147,37 @@ src/
 - `src/composables/useGoogleCalendar.ts`：Google OAuth token 與 Calendar API。
 - `src/composables/useFABActions.ts`：案件資料轉換為日曆事件。
 - `src/components/fab/FABSpeedDial.vue`：快速操作選單。
+
+## Vercel 部署與更新
+
+本專案透過 Vercel 託管前端，建置與 SPA 路由改寫規則已定義於 `frontend/vercel.json`（`buildCommand: "npm run build"`、`outputDirectory: "dist"`，並將所有路由改寫至 `/index.html` 以支援 Vue Router history mode）。
+
+### 1. 初次部署或更換電腦前準備
+
+1. 登入並連結 Vercel 專案（在 `frontend/` 目錄下執行）：
+   ```bash
+   npx vercel login
+   npx vercel link
+   ```
+2. 確認 Vercel Project Settings → **Environment Variables** 已設定以下變數（Production / Preview）：
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_PUBLISHABLE_KEY`
+   - `VITE_GOOGLE_CALENDAR_CLIENT_ID`（若有使用 Google 日曆整合）
+3. 確認正式環境網域已加入：
+   - Supabase Dashboard → **Authentication → URL Configuration**（Site URL / Redirect URLs）
+   - Google Cloud Console → OAuth 用戶端 **Authorized JavaScript origins**（若有使用 Google 日曆整合）
+
+### 2. 日常更新上傳（Vercel CLI）
+
+在 `frontend/` 目錄下依序執行：
+
+```bash
+# 1. 確認測試與正式打包通過
+npm run test
+npm run build
+
+# 2. 上傳更新至正式環境
+npx vercel --prod
+```
+
+若想先部署預覽網址驗證，可先執行 `npx vercel`，確認無誤後再執行 `npx vercel --prod`。
