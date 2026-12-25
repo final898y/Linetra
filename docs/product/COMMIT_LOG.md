@@ -1418,12 +1418,30 @@ author: Linetra Dev Team
 
 ---
 
-### [2026-12-25 17:28:36] [Message: Pending]
-- **Commit Hash:** `[Hash: Pending]`
+### [2026-12-25 17:28:36] docs(frontend): add Vercel CLI deployment and update guide to README
+- **Commit Hash:** `b7e2cdb`
+
+- Document Vercel CLI setup, environment variables, and production deploy steps in frontend/README.md
+- Add link to frontend/README.md from root README.md
+- Record change history in docs/history/2026-12-25-add-vercel-deploy-guide.md
 
 **變更檔案 (Changed Files):**
 - README.md
 - docs/history/2026-12-25-add-vercel-deploy-guide.md
 - frontend/README.md
+
+---
+
+### [2026-12-25 17:55:27] [Message: Pending]
+- **Commit Hash:** `[Hash: Pending]`
+
+**變更檔案 (Changed Files):**
+- docs/architecture/database_design.md
+- docs/guides/supabase_setup_guide.md
+- docs/history/2026-12-25-add-email-whitelist-auth-hook.md
+- docs/product/prd.md
+- frontend/src/views/LoginView.vue
+- frontend/tests/views/LoginView.spec.ts
+- supabase/migrations/20261225175000_add_allowed_emails_auth_hook.sql
 
 ---

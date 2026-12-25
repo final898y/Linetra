@@ -138,6 +138,16 @@ author: Linetra Dev Team
 | `sort_order` | `integer` | 否 | 顯示順序 |
 | `created_at` | `timestamptz` | 否 | 建立時間 |
 
+### 2.9 `allowed_emails`：登入白名單（Auth Hook 專用）
+
+僅供 Supabase `Before User Created` Auth Hook 查詢，不開放前端讀寫（不建立 `anon` / `authenticated` RLS policy，亦不需匯出至前端型別）。
+
+| 欄位 | 型別 | 可空 | 預設值／約束 |
+| --- | --- | --- | --- |
+| `email` | `text` | 否 | 主鍵，`CHECK (email = lower(email))` |
+| `note` | `text` | 是 | 備註說明 |
+| `created_at` | `timestamptz` | 否 | `now()` |
+
 ## 3. 已驗證補充說明與規劃中資料表
 
 ### 3.1 `users`（已驗證）
@@ -205,15 +215,16 @@ RLS 必須由資料庫層保護，不能只依賴 Vue 的篩選條件或 store �
 
 ### 6.1 Supabase 快照中的實際狀態
 
-本次提供的 RLS 快照顯示，以下 9 張 `public` table 全部已啟用 RLS，且 `force_row_security` 全部為 `false`：
+目前以下 10 張 `public` table 全部已啟用 RLS，且 `force_row_security` 全部為 `false`：
 
-`users`、`reports`、`report_items`、`report_tags`、`tags`、`document_templates`、`document_template_versions`、`key_notes`、`key_note_links`。
+`users`、`allowed_emails`、`reports`、`report_items`、`report_tags`、`tags`、`document_templates`、`document_template_versions`、`key_notes`、`key_note_links`。
 
 目前 policy 可整理如下：
 
 | 資料表 | Policy 範圍 | 實際條件 |
 | --- | --- | --- |
 | `users` | SELECT / UPDATE | `auth.uid() = id`，角色為 `authenticated`（UPDATE 含 `WITH CHECK`） |
+| `allowed_emails` | 無前端 Policy | 啟用 RLS 且拒絕 `anon` / `authenticated`，僅授權 `supabase_auth_admin` SELECT 供 Auth Hook 驗證 |
 | `reports` | ALL | `auth.uid() = user_id`，含 `WITH CHECK` |
 | `report_items` | ALL | 透過 `reports.user_id = auth.uid()` 驗證案件擁有者，含明確 `WITH CHECK` |
 | `report_tags` | ALL | 透過 `reports.user_id = auth.uid()` 與 `tags.user_id = auth.uid()` 雙重驗證擁有者，含明確 `WITH CHECK` |
@@ -230,7 +241,7 @@ RLS 必須由資料庫層保護，不能只依賴 Vue 的篩選條件或 store �
 3. ~~(`report_items`)~~ 已於 2026-12-25 補上明確 `WITH CHECK`，與 `USING` 條件一致。
 4. ~~(`users`)~~ 已於 2026-12-25 將 SELECT policy 角色限縮為 `authenticated`，並新增本人 UPDATE policy（`authenticated`，含 `WITH CHECK`）。
 
-目前 9 張 `public` table 的 RLS 均已符合嚴格的個人擁有者隔離模型（`authenticated` 角色且含明確 `WITH CHECK`）。
+目前 9 張業務資料表的 RLS 均已符合嚴格的個人擁有者隔離模型（`authenticated` 角色且含明確 `WITH CHECK`），`allowed_emails` 則採預設拒絕策略僅供 Auth Hook 讀取。
 
 ### 6.3 待產品確認事項
 
@@ -303,6 +314,7 @@ $function$;
 | 資料表 | Trigger | 時機 |
 | --- | --- | --- |
 | `auth.users` | `on_auth_user_synced` | `AFTER INSERT OR UPDATE OF email, raw_user_meta_data`（呼叫 `public.handle_new_user()`，`SECURITY DEFINER` + `SET search_path = public`） |
+| Supabase Auth Hook | `Before User Created` | 呼叫 `public.hook_before_user_created(jsonb)`（`SECURITY DEFINER` + `SET search_path = public`），驗證 `public.allowed_emails` 白名單 |
 | `reports` | `tr_reports_updated_at` | `BEFORE UPDATE` |
 | `document_templates` | `tr_document_templates_updated_at` | `BEFORE UPDATE` |
 | `key_notes` | `tr_key_notes_updated_at` | `BEFORE UPDATE` |

@@ -72,6 +72,34 @@ describe('LoginView.vue', () => {
     expect(button.text()).toContain('以 Google 帳號登入')
   })
 
+  it('displays whitelist rejection message from Before User Created Auth Hook', () => {
+    window.history.replaceState(
+      {},
+      '',
+      `/login#error=server_error&error_description=${encodeURIComponent('此帳號不在允許登入名單內')}`
+    )
+
+    const wrapper = mount(LoginView)
+
+    expect(wrapper.get('[data-testid="login-error"]').text()).toBe(
+      '登入失敗：此帳號不在允許登入名單內'
+    )
+  })
+
+  it('displays signup_disabled message when new user signups are disabled', () => {
+    window.history.replaceState(
+      {},
+      '',
+      '/login#error=access_denied&error_code=signup_disabled&error_description=Signups+not+allowed+for+this+instance'
+    )
+
+    const wrapper = mount(LoginView)
+
+    expect(wrapper.get('[data-testid="login-error"]').text()).toBe(
+      '目前僅限授權帳號登入，尚未開放新帳號註冊'
+    )
+  })
+
   it('displays access_denied message from OAuth query callback', () => {
     window.history.replaceState({}, '', '/login?error=access_denied')
 

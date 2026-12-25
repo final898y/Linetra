@@ -26,6 +26,7 @@ author: Linetra Dev Team
 目前 Supabase `public` schema 已包含：
 
 - `users`
+- `allowed_emails`（登入白名單，Auth Hook 專用）
 - `reports`
 - `report_items`
 - `tags`
@@ -38,7 +39,8 @@ author: Linetra Dev Team
 目前已完成的特別變更：
 
 - `template_type` enum 已加入 `youth_policy_update`。
-- 9 張 public table 已啟用 RLS。
+- 10 張 public table 已啟用 RLS（其中 `allowed_emails` 不開放前端讀寫）。
+- Supabase Auth `Before User Created` Hook 已綁定 `public.hook_before_user_created(jsonb)` 進行登入 Email 白名單管制。
 - `reports`、`document_templates`、`key_notes` 已套用 `handle_updated_at()` trigger。
 
 完整狀態與遠端快照請參考 [database_design.md](../architecture/database_design.md)。
@@ -47,7 +49,7 @@ author: Linetra Dev Team
 
 1. 在 Supabase 建立專案。
 2. 記錄 Project URL 與 publishable key。
-3. 在 Authentication 中設定登入提供者與 redirect URL。
+3. 在 Authentication 中設定 Google 登入提供者、redirect URL，並於 **Auth Hooks → Before User Created** 綁定 `public.hook_before_user_created`（搭配 `public.allowed_emails` 管理允許註冊之 Email 白名單）。
 4. 不要將 service role key 放入前端環境變數、repository 或文件。
 5. 將本機 `.env` 設定為：
 

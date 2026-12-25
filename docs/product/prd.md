@@ -513,7 +513,7 @@ Archived
 1. 未登入使用者存取需驗證頁面（`meta.requiresAuth`）時，由前端路由守衛導向 `/login`
 2. 使用者點擊「以 Google 帳號登入」，前端鎖定按鈕避免重複觸發，並呼叫 `supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } })`
 3. 跳轉至 Google 授權頁面，使用者同意授權後回調至前端應用程式
-4. Supabase Auth 驗證並建立／更新 `auth.users`（及關聯之 `public.users` profile），由前端 SDK 透過 `getSession()` 與 `onAuthStateChange()` 同步 `session` 與 `user`
+4. 新帳號建立前由 Supabase `Before User Created` Auth Hook 檢查 `public.allowed_emails` 白名單（非白名單帳號直接拒絕建立，回傳 403 錯誤）；通過後建立／更新 `auth.users`（及關聯之 `public.users` profile），並由前端 SDK 透過 `getSession()` 與 `onAuthStateChange()` 同步 `session` 與 `user`
 5. 已登入使用者存取 `/login`（`meta.guestOnly`）時，自動導向首頁 `/`
 6. 若授權遭取消、回調含錯誤參數或呼叫失敗，留在 `/login` 並顯示明確錯誤提示供重試
 
@@ -1011,7 +1011,7 @@ Response 204
 
 | 錯誤代碼           | 觸發情境                                      | 前端處理                                                       |
 | ------------------ | --------------------------------------------- | -------------------------------------------------------------- |
-| `OAUTH_FAILED`     | Google OAuth 授權失敗、取消授權或回調含 error | 留在 `/login`，顯示明確錯誤訊息（如授權未完成）並解鎖登入按鈕  |
+| `OAUTH_FAILED`     | Google OAuth 授權失敗、取消授權或回調含 error | 留在 `/login`，顯示明確錯誤訊息（含白名單拒絕／未開放註冊／授權未完成）並解鎖登入按鈕 |
 | `AUTH_INIT_FAILED` | 啟動時 `getSession()` 失敗或連線異常          | 記錄錯誤、重置初始化狀態供重試，未取得 session 時導向 `/login` |
 | `UNAUTHORIZED`     | Supabase session 過期或無效                   | 透過 `onAuthStateChange` 與路由守衛導向 `/login` 重新登入      |
 | `FORBIDDEN`        | 存取非本人資料（PostgreSQL RLS 拒絕）         | 拒絕寫入／回傳空結果，前端顯示權限或操作失敗提示               |
