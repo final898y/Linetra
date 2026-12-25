@@ -1,38 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useAuthStore } from '@/stores/auth'
+import { parseOAuthCallbackError, useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
 const isProcessing = ref(false)
 
-const extractOAuthError = (search: string, hash: string): string | null => {
-  const searchParams = new URLSearchParams(search)
-  const hashParams = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash)
-  const errorCode = searchParams.get('error_code') || hashParams.get('error_code')
-  const error = searchParams.get('error') || hashParams.get('error')
-  const errorDescription =
-    searchParams.get('error_description') || hashParams.get('error_description') || ''
-
-  if (errorDescription.includes('此帳號不在允許登入名單內')) {
-    return '登入失敗：此帳號不在允許登入名單內'
-  }
-
-  if (
-    errorCode === 'signup_disabled' ||
-    errorDescription.toLowerCase().includes('signups not allowed')
-  ) {
-    return '目前僅限授權帳號登入，尚未開放新帳號註冊'
-  }
-
-  if (!error && !errorCode) return null
-  if (error === 'access_denied') {
-    return '登入失敗：Google 授權未完成，請再試一次'
-  }
-  return '登入失敗：Google 授權失敗，請再試一次'
-}
-
 const localError = ref<string | null>(
-  extractOAuthError(window.location.search, window.location.hash)
+  parseOAuthCallbackError(window.location.search, window.location.hash)
 )
 
 const displayError = computed(() => localError.value || authStore.error)

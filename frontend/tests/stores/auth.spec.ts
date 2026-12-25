@@ -35,6 +35,27 @@ describe('Auth Store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
+    window.history.replaceState({}, '', '/')
+  })
+
+  it('captures OAuth callback error during initialize before redirect', async () => {
+    window.history.replaceState(
+      {},
+      '',
+      `/#error=server_error&error_description=${encodeURIComponent('此帳號不在允許登入名單內')}`
+    )
+
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({
+      data: { session: null },
+      error: null,
+    })
+
+    const authStore = useAuthStore()
+    await authStore.initialize()
+
+    expect(authStore.session).toBeNull()
+    expect(authStore.loading).toBe(false)
+    expect(authStore.error).toBe('登入失敗：此帳號不在允許登入名單內')
   })
 
   it('initializes with default null values when no session exists', async () => {

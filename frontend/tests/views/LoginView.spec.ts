@@ -21,9 +21,13 @@ const mockAuthStore = reactive({
   },
 })
 
-vi.mock('@/stores/auth', () => ({
-  useAuthStore: () => mockAuthStore,
-}))
+vi.mock('@/stores/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/stores/auth')>()
+  return {
+    ...actual,
+    useAuthStore: () => mockAuthStore,
+  }
+})
 
 describe('LoginView.vue', () => {
   beforeEach(() => {

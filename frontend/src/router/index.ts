@@ -23,7 +23,7 @@ router.beforeEach(async (to, _from, next) => {
   const guestOnly = to.matched.some((record) => record.meta.guestOnly)
 
   if (requiresAuth && !authStore.session) {
-    next({ name: 'login' })
+    next({ name: 'login', query: to.query, hash: to.hash })
   } else if (guestOnly && authStore.session) {
     next({ name: 'dashboard' })
   } else {

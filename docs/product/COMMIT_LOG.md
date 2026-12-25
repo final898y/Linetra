@@ -1432,8 +1432,12 @@ author: Linetra Dev Team
 
 ---
 
-### [2026-12-25 17:55:27] [Message: Pending]
-- **Commit Hash:** `[Hash: Pending]`
+### [2026-12-25 17:55:27] feat(db): add email whitelist auth hook migration and login error messages
+- **Commit Hash:** `08f796e`
+
+- Add allowed_emails table and hook_before_user_created migration for Supabase Before User Created Auth Hook
+- Handle whitelist rejection and signup_disabled errors in LoginView with unit tests
+- Update database_design.md, supabase_setup_guide.md, and prd.md
 
 **變更檔案 (Changed Files):**
 - docs/architecture/database_design.md
@@ -1443,5 +1447,18 @@ author: Linetra Dev Team
 - frontend/src/views/LoginView.vue
 - frontend/tests/views/LoginView.spec.ts
 - supabase/migrations/20261225175000_add_allowed_emails_auth_hook.sql
+
+---
+
+### [2026-12-25 18:14:40] [Message: Pending]
+- **Commit Hash:** `[Hash: Pending]`
+
+**變更檔案 (Changed Files):**
+- docs/history/2026-12-25-preserve-oauth-callback-error-on-redirect.md
+- frontend/src/router/index.ts
+- frontend/src/stores/auth.ts
+- frontend/src/views/LoginView.vue
+- frontend/tests/stores/auth.spec.ts
+- frontend/tests/views/LoginView.spec.ts
 
 ---
