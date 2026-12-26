@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import dayjs from 'dayjs'
+import { useToast } from '@/composables/useToast'
 
 interface CalendarEventData {
   summary: string
@@ -37,6 +38,7 @@ let tokenRequest: Promise<string> | null = null
 
 export function useGoogleCalendar() {
   const loading = ref(false)
+  const toast = useToast()
 
   const loadGIS = (): Promise<void> =>
     new Promise<void>((resolve, reject) => {
@@ -132,10 +134,10 @@ export function useGoogleCalendar() {
       if (!res.ok) throw new Error('Calendar API error')
       const data = (await res.json()) as { htmlLink?: string }
       if (data.htmlLink) window.open(data.htmlLink, '_blank')
-      alert('已建立日曆事件')
+      toast.success('已建立日曆事件')
     } catch (error) {
       console.error('Failed to add Google Calendar event:', error)
-      alert('加入 Google 日曆失敗，請確認 API 設定是否正確')
+      toast.error('加入 Google 日曆失敗，請確認 API 設定是否正確')
     } finally {
       loading.value = false
     }

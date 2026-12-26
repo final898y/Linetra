@@ -3,6 +3,8 @@ import { onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { isConfigured } from '@/api/supabase'
 import { ExclamationTriangleIcon } from '@heroicons/vue/24/outline'
+import ToastContainer from '@/components/common/ToastContainer.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 
 const authStore = useAuthStore()
 
@@ -48,6 +50,8 @@ onMounted(() => {
       <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-brand"></div>
     </div>
     <router-view v-else />
+    <ToastContainer />
+    <ConfirmDialog />
   </template>
 </template>
 

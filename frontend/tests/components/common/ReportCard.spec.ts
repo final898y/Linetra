@@ -1,7 +1,8 @@
-import { describe, it, expect, vi } from 'vitest'
+import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import ReportCard from '@/components/common/ReportCard.vue'
+import { useToast } from '@/composables/useToast'
 import type { Report } from '@/types/models'
 
 // ... (rest of mocks)
@@ -23,13 +24,13 @@ vi.mock('@/stores/reports', () => ({
 
 describe('ReportCard.vue', () => {
   setActivePinia(createPinia())
+  const toast = useToast()
 
-  // Mock window.alert and console.error
-  if (typeof window.alert === 'undefined') {
-    window.alert = vi.fn()
-  }
-  const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {})
   const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+  beforeEach(() => {
+    toast.clear()
+  })
 
   const mockReport: Report = {
     id: '1',
@@ -124,6 +125,13 @@ describe('ReportCard.vue', () => {
     await flushPromises()
 
     expect(consoleSpy).toHaveBeenCalled()
-    expect(alertSpy).toHaveBeenCalledWith('更新狀態失敗，請稍後再試')
+    expect(toast.toasts.value).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          variant: 'error',
+          message: '更新狀態失敗，請稍後再試',
+        }),
+      ])
+    )
   })
 })

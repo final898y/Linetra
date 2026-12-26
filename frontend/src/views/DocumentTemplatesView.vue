@@ -4,10 +4,14 @@ import { useRoute, useRouter } from 'vue-router'
 import { DocumentTextIcon, PlusIcon, ArchiveBoxIcon } from '@heroicons/vue/24/outline'
 import { useAuthStore } from '@/stores/auth'
 import { useKnowledgeStore } from '@/stores/knowledge'
+import { useToast } from '@/composables/useToast'
+import { useConfirm } from '@/composables/useConfirm'
 import type { DocumentTemplate } from '@/types/models'
 
 const authStore = useAuthStore()
 const knowledgeStore = useKnowledgeStore()
+const toast = useToast()
+const { confirm } = useConfirm()
 const route = useRoute()
 const router = useRouter()
 const selectedId = ref<string | null>(null)
@@ -65,8 +69,14 @@ const syncTemplateFromRoute = () => {
 }
 
 const saveTemplate = async () => {
-  if (!authStore.user) return alert('請先登入')
-  if (!form.name.trim() || !form.contentMarkdown.trim()) return alert('請填寫範本名稱與內容')
+  if (!authStore.user) {
+    toast.warning('請先登入')
+    return
+  }
+  if (!form.name.trim() || !form.contentMarkdown.trim()) {
+    toast.warning('請填寫範本名稱與內容')
+    return
+  }
 
   isSaving.value = true
   try {
@@ -78,7 +88,7 @@ const saveTemplate = async () => {
         category: form.category.trim() || null,
         contentMarkdown: form.contentMarkdown,
       })
-      alert('範本已更新並建立新版本')
+      toast.success('範本已更新並建立新版本')
     } else {
       const created = await knowledgeStore.createTemplate({
         userId: authStore.user.id,
@@ -88,25 +98,32 @@ const saveTemplate = async () => {
       })
       selectedId.value = created.id
       router.push({ name: 'document-templates', params: { id: created.id } })
-      alert('範本已建立')
+      toast.success('範本已建立')
     }
   } catch (error) {
     console.error('Failed to save document template:', error)
-    alert('儲存範本失敗，請稍後再試')
+    toast.error('儲存範本失敗，請稍後再試')
   } finally {
     isSaving.value = false
   }
 }
 
 const archiveTemplate = async () => {
-  if (!selectedId.value || !confirm('確定要停用這個公文範本嗎？')) return
+  if (!selectedId.value) return
+  const confirmed = await confirm({
+    title: '停用公文範本',
+    message: '確定要停用這個公文範本嗎？',
+    confirmText: '確認停用',
+    variant: 'danger',
+  })
+  if (!confirmed) return
   try {
     await knowledgeStore.archiveTemplate(selectedId.value)
     resetForm()
-    alert('範本已停用')
+    toast.success('範本已停用')
   } catch (error) {
     console.error('Failed to archive document template:', error)
-    alert('停用範本失敗，請稍後再試')
+    toast.error('停用範本失敗，請稍後再試')
   }
 }
 

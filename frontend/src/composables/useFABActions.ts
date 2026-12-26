@@ -3,6 +3,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useReportStore } from '@/stores/reports'
 import { useAuthStore } from '@/stores/auth'
 import { useGoogleCalendar } from '@/composables/useGoogleCalendar'
+import { useToast } from '@/composables/useToast'
 import { PlusIcon, DocumentDuplicateIcon, CalendarDaysIcon } from '@heroicons/vue/24/outline'
 import { getReportBehavior } from '@/config/reportTemplates'
 import type { Component } from 'vue'
@@ -19,6 +20,7 @@ export function useFABActions() {
   const reportStore = useReportStore()
   const authStore = useAuthStore()
   const { addEvent } = useGoogleCalendar()
+  const toast = useToast()
 
   const actions = computed<FABAction[]>(() => {
     switch (route.name) {
@@ -32,11 +34,11 @@ export function useFABActions() {
               if (!report) return
               const text = report.formatted_content
               if (!text) {
-                alert('此案件無格式化內容')
+                toast.warning('此案件無格式化內容')
                 return
               }
               await navigator.clipboard.writeText(text)
-              alert('已複製通報內容')
+              toast.success('已複製通報內容')
             },
           },
           {
@@ -46,7 +48,7 @@ export function useFABActions() {
               if (!report) return
               const clientId = import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID
               if (!clientId) {
-                alert('請先設定 Google Calendar Client ID')
+                toast.warning('請先設定 Google Calendar Client ID')
                 return
               }
               const meetingStart = reportStore.currentItems.find(
@@ -58,14 +60,14 @@ export function useFABActions() {
               const calendarMode = getReportBehavior(report.template_type).calendarMode
               const isMeeting = calendarMode === 'meeting'
               if (isMeeting && !meetingStart) {
-                alert('請先設定會議時間')
+                toast.warning('請先設定會議時間')
                 return
               }
               const eventStart = isMeeting
                 ? meetingStart
                 : report.announced_due_at || report.actual_due_at
               if (!eventStart) {
-                alert('請先設定案件日期')
+                toast.warning('請先設定案件日期')
                 return
               }
               addEvent(

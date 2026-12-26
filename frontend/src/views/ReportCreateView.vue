@@ -15,6 +15,7 @@ import {
 } from '@heroicons/vue/24/outline'
 import { getReportFormTab, useReportForm } from '@/composables/useReportForm'
 import { getSentAtForSave } from '@/composables/useReportLifecycle'
+import { useToast } from '@/composables/useToast'
 import { isReportTemplateType, REPORT_TEMPLATES } from '@/config/reportTemplates'
 import type {
   ReportItem,
@@ -33,6 +34,7 @@ dayjs.extend(timezone)
 
 const reportStore = useReportStore()
 const authStore = useAuthStore()
+const toast = useToast()
 const router = useRouter()
 const route = useRoute()
 const {
@@ -159,8 +161,14 @@ const isSubmitting = ref(false)
 const showPreview = ref(true)
 
 const handleCopyAndSave = async () => {
-  if (!form.subject) return alert('請填寫案由')
-  if (!authStore.user) return alert('請先登入')
+  if (!form.subject) {
+    toast.warning('請填寫案由')
+    return
+  }
+  if (!authStore.user) {
+    toast.warning('請先登入')
+    return
+  }
 
   isSubmitting.value = true
   try {
@@ -220,10 +228,12 @@ const handleCopyAndSave = async () => {
       router.replace({ name: 'report-edit', params: { id: reportId } })
     }
 
-    alert(isNewReport ? '已複製通報文字，並成功建立案件！' : '已複製通報文字，並同步更新資料庫！')
+    toast.success(
+      isNewReport ? '已複製通報文字，並成功建立案件！' : '已複製通報文字，並同步更新資料庫！'
+    )
   } catch (error) {
     console.error('Failed to save:', error)
-    alert('發生錯誤，請稍後再試')
+    toast.error('發生錯誤，請稍後再試')
   } finally {
     isSubmitting.value = false
   }

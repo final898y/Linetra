@@ -10,10 +10,14 @@ import {
 } from '@heroicons/vue/24/outline'
 import { useAuthStore } from '@/stores/auth'
 import { useKnowledgeStore } from '@/stores/knowledge'
+import { useToast } from '@/composables/useToast'
+import { useConfirm } from '@/composables/useConfirm'
 import type { KeyNoteCategory } from '@/types/models'
 
 const authStore = useAuthStore()
 const knowledgeStore = useKnowledgeStore()
+const toast = useToast()
+const { confirm } = useConfirm()
 const route = useRoute()
 const router = useRouter()
 
@@ -104,14 +108,14 @@ function removeLink(index: number) {
 
 async function saveNote() {
   if (!authStore.user?.id || !form.title.trim()) {
-    window.alert('請填寫記事標題')
+    toast.warning('請填寫記事標題')
     return
   }
   const links = form.links
     .map((link, index) => ({ ...link, sortOrder: index }))
     .filter((link) => link.label.trim() && link.url.trim())
   if (links.some((link) => !/^https?:\/\//i.test(link.url.trim()))) {
-    window.alert('網站連結必須以 http:// 或 https:// 開頭')
+    toast.warning('網站連結必須以 http:// 或 https:// 開頭')
     return
   }
   isSaving.value = true
@@ -129,18 +133,25 @@ async function saveNote() {
     }
     if (form.id) await knowledgeStore.updateNote({ id: form.id, ...payload })
     else await knowledgeStore.createNote(payload)
-    window.alert('已儲存重點記事')
+    toast.success('已儲存重點記事')
     resetForm()
   } catch (error) {
     console.error(error)
-    window.alert('儲存失敗，請稍後再試')
+    toast.error('儲存失敗，請稍後再試')
   } finally {
     isSaving.value = false
   }
 }
 
 async function archiveNote() {
-  if (!form.id || !window.confirm('確定要封存這則記事嗎？')) return
+  if (!form.id) return
+  const confirmed = await confirm({
+    title: '封存重點記事',
+    message: '確定要封存這則記事嗎？',
+    confirmText: '確認封存',
+    variant: 'danger',
+  })
+  if (!confirmed) return
   await knowledgeStore.archiveNote(form.id)
   resetForm()
 }

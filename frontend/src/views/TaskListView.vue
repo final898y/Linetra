@@ -8,6 +8,7 @@ import { CheckIcon, ClipboardDocumentCheckIcon, PlusIcon } from '@heroicons/vue/
 import { useReportStore } from '@/stores/reports'
 import { useAuthStore } from '@/stores/auth'
 import { useReportTemplate } from '@/composables/useReportTemplate'
+import { useToast } from '@/composables/useToast'
 import type { ReportInsert } from '@/types/models'
 
 dayjs.extend(utc)
@@ -18,6 +19,7 @@ const authStore = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 const { generateLineText } = useReportTemplate()
+const toast = useToast()
 
 const selectedId = ref<string | null>(null)
 const isSubmitting = ref(false)
@@ -85,11 +87,11 @@ const formatDeadline = (deadline: string | null) =>
 
 const saveTask = async () => {
   if (!form.subject.trim()) {
-    alert('請填寫任務內容')
+    toast.warning('請填寫任務內容')
     return
   }
   if (!authStore.user) {
-    alert('請先登入')
+    toast.warning('請先登入')
     return
   }
 
@@ -109,7 +111,7 @@ const saveTask = async () => {
         importance_flag: form.importance,
         formatted_content: formattedContent,
       })
-      alert('任務已更新')
+      toast.success('任務已更新')
     } else {
       const taskData: ReportInsert = {
         user_id: authStore.user.id,
@@ -124,14 +126,14 @@ const saveTask = async () => {
         sent_at: new Date().toISOString(),
       }
       await reportStore.createReport(taskData)
-      alert('任務已建立')
+      toast.success('任務已建立')
     }
 
     resetForm()
     await refreshTasks()
   } catch (error) {
     console.error('Failed to save task:', error)
-    alert(selectedId.value ? '更新任務失敗，請稍後再試' : '建立任務失敗，請稍後再試')
+    toast.error(selectedId.value ? '更新任務失敗，請稍後再試' : '建立任務失敗，請稍後再試')
   } finally {
     isSubmitting.value = false
   }
@@ -143,10 +145,10 @@ const completeTask = async () => {
     await reportStore.updateStatus(selectedId.value, 'completed')
     resetForm()
     await refreshTasks()
-    alert('任務已完成')
+    toast.success('任務已完成')
   } catch (error) {
     console.error('Failed to complete task:', error)
-    alert('更新任務狀態失敗，請稍後再試')
+    toast.error('更新任務狀態失敗，請稍後再試')
   }
 }
 

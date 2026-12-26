@@ -136,6 +136,15 @@
       overflow: hidden;
     }
   }
+
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
 }
 
 /* 抽屜式選單過渡效果 */

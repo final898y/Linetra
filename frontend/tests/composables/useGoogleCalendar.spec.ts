@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useGoogleCalendar } from '@/composables/useGoogleCalendar'
+import { useToast } from '@/composables/useToast'
 
 const initTokenClient = vi.fn()
 const requestAccessToken = vi.fn()
@@ -16,11 +17,13 @@ const setGoogle = () => {
 }
 
 describe('useGoogleCalendar', () => {
+  const toast = useToast()
+
   beforeEach(() => {
     vi.clearAllMocks()
+    toast.clear()
     setGoogle()
     vi.stubGlobal('fetch', fetchMock)
-    vi.stubGlobal('alert', vi.fn())
     vi.stubGlobal('open', vi.fn())
     initTokenClient.mockImplementation((config) => {
       requestAccessToken.mockImplementation(() => config.callback({ access_token: 'token' }))
@@ -89,7 +92,14 @@ describe('useGoogleCalendar', () => {
 
     expect(initTokenClient).not.toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
-    expect(window.alert).toHaveBeenCalledWith('加入 Google 日曆失敗，請確認 API 設定是否正確')
+    expect(toast.toasts.value).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          variant: 'error',
+          message: '加入 Google 日曆失敗，請確認 API 設定是否正確',
+        }),
+      ])
+    )
   })
 
   it('clears loading and reports an error when GIS fails to load', async () => {
@@ -103,7 +113,14 @@ describe('useGoogleCalendar', () => {
     const { addEvent, loading } = useGoogleCalendar()
     await addEvent('client-id', { summary: '測試案件', startAt: '2026-08-05' })
 
-    expect(window.alert).toHaveBeenCalledWith('加入 Google 日曆失敗，請確認 API 設定是否正確')
+    expect(toast.toasts.value).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          variant: 'error',
+          message: '加入 Google 日曆失敗，請確認 API 設定是否正確',
+        }),
+      ])
+    )
     expect(loading.value).toBe(false)
     appendChild.mockRestore()
   })

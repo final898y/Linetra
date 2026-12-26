@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { ReportWithTags } from '@/types/models'
 import { useTimeFormatter } from '@/composables/useTimeFormatter'
+import { useToast } from '@/composables/useToast'
 import { useReportStore } from '@/stores/reports'
 import { ALL_REPORT_TYPES } from '@/config/reportTypes'
 import { getReportBehavior } from '@/config/reportTemplates'
@@ -12,6 +13,7 @@ const props = defineProps<{
 }>()
 
 const { formatRelative, formatFull, getRemainingTimeColor } = useTimeFormatter()
+const toast = useToast()
 const reportStore = useReportStore()
 const reportTypeLabel = computed(
   () =>
@@ -32,7 +34,7 @@ const handleComplete = async () => {
     await reportStore.updateStatus(props.report.id, 'completed')
   } catch (error) {
     console.error('Failed to update status:', error)
-    alert('更新狀態失敗，請稍後再試')
+    toast.error('更新狀態失敗，請稍後再試')
   }
 }
 

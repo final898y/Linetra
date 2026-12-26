@@ -5,6 +5,7 @@ import { useReportStore } from '@/stores/reports'
 import { useTimeFormatter } from '@/composables/useTimeFormatter'
 import { getReportBehavior, REPORT_ITEM_LABELS } from '@/config/reportTemplates'
 import { useReportItemFormatter } from '@/composables/useReportItemFormatter'
+import { useConfirm } from '@/composables/useConfirm'
 import type { ReportWithTags, ReportItem } from '@/types/models'
 import { ArrowLeftIcon, PencilIcon, CheckIcon, TrashIcon } from '@heroicons/vue/24/outline'
 
@@ -13,6 +14,7 @@ const router = useRouter()
 const reportStore = useReportStore()
 const { formatFull, formatRelative, getRemainingTimeColor } = useTimeFormatter()
 const { formatItemContent } = useReportItemFormatter()
+const { confirm } = useConfirm()
 
 const report = ref<ReportWithTags | null>(null)
 const items = ref<ReportItem[]>([])
@@ -50,7 +52,14 @@ const handleComplete = async () => {
 }
 
 const handleDelete = async () => {
-  if (report.value && confirm('確定要刪除此案件嗎？此操作將標記為已刪除。')) {
+  if (!report.value) return
+  const confirmed = await confirm({
+    title: '刪除案件',
+    message: '確定要刪除此案件嗎？此操作將標記為已刪除。',
+    confirmText: '確認刪除',
+    variant: 'danger',
+  })
+  if (confirmed) {
     await reportStore.updateStatus(report.value.id, 'deleted')
     router.push({ name: 'dashboard' })
   }
